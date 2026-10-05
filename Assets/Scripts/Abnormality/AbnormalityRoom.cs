@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class AbnormalityRoom : MonoBehaviour
 {
@@ -32,7 +33,7 @@ public class AbnormalityRoom : MonoBehaviour
 
 
     [Header("Players")]
-    [SerializeField] private int playersInside = 0;
+    [SerializeField] private List<Player> playersInside = new List<Player>();
 
 
     // --------------------------------------------------
@@ -141,9 +142,7 @@ public class AbnormalityRoom : MonoBehaviour
 
 
         assignedAbnormality = null;
-
-
-        playersInside = 0;
+        playersInside.Clear();
 
 
         ChangeState(RoomState.Inactive);
@@ -200,52 +199,53 @@ public class AbnormalityRoom : MonoBehaviour
     // PLAYER TRACKING
     // --------------------------------------------------
 
-    public void PlayerEntered()
+  public void PlayerEntered(Player player)
+{
+    if (player == null)
     {
-        playersInside++;
+        return;
+    }
 
-
-        if (currentState == RoomState.Entering)
-        {
-            ChangeState(RoomState.Reviewing);
-        }
+    if (!playersInside.Contains(player))
+    {
+        playersInside.Add(player);
     }
 
 
-    public void PlayerExited()
+    if (currentState == RoomState.Entering)
     {
-        playersInside--;
+        ChangeState(RoomState.Reviewing);
+    }
+}
 
 
-        if (playersInside < 0)
-        {
-            playersInside = 0;
-        }
-
-
-        if (
-            playersInside == 0 &&
-            currentState == RoomState.Exiting)
-        {
-            ChangeState(RoomState.Closed);
-        }
+public void PlayerExited(Player player)
+{
+    if (player == null)
+    {
+        return;
     }
 
+    playersInside.Remove(player);
+
+
+    if (
+        playersInside.Count == 0 &&
+        currentState == RoomState.Exiting)
+    {
+        ChangeState(RoomState.Closed);
+    }
+}
 
     public bool HasPlayersInside()
     {
-        if (playersInside > 0)
-        {
-            return true;
-        }
-
-        return false;
+       return playersInside.Count > 0;
     }
 
 
     public int GetPlayerCount()
     {
-        return playersInside;
+        return playersInside.Count;
     }
 
 
@@ -408,7 +408,7 @@ public class AbnormalityRoom : MonoBehaviour
     {
         CloseOuterDoor();
         CloseAbnormalityDoor();
-
+        
         // A work session ends when the room
         // completely returns to Closed.
         ResetAbnormalityWork();
@@ -474,6 +474,7 @@ public class AbnormalityRoom : MonoBehaviour
 
     private void EnterExitingState()
     {
+        DistributeReward();
         CloseAbnormalityDoor();
         OpenOuterDoor();
     }
@@ -639,4 +640,78 @@ public class AbnormalityRoom : MonoBehaviour
 
         abnormalityDoor.CloseDoor();
     }
+private void DistributeReward()
+{
+    if (abnormalityInstance == null)
+    {
+        return;
+    }
+
+
+    if (playersInside.Count == 0)
+    {
+        Debug.LogWarning(
+            "Cannot distribute reward. " +
+            "There are no players inside the room."
+        );
+
+        return;
+    }
+
+
+    AbnormalityController controller =
+        abnormalityInstance.GetComponent<
+            AbnormalityController
+        >();
+
+
+    if (controller == null)
+    {
+        Debug.LogWarning(
+            "Cannot distribute reward. " +
+            "AbnormalityController is missing."
+        );
+
+        return;
+    }
+
+
+    int totalBoxes =
+        controller.GetWorkReward();
+
+
+    if (totalBoxes <= 0)
+    {
+        return;
+    }
+
+
+    int boxesPerPlayer =
+        Mathf.CeilToInt(
+            (float)totalBoxes /
+            playersInside.Count
+        );
+
+
+    Debug.Log(
+        "Distributing " +
+        totalBoxes +
+        " Boxes among " +
+        playersInside.Count +
+        " players. " +
+        "Each player receives " +
+        boxesPerPlayer +
+        " Boxes."
+    );
+
+
+    foreach (Player player in playersInside)
+    {
+        player.ReceiveBoxes(
+            boxesPerPlayer
+        );
+    }
+}
+
+
 }

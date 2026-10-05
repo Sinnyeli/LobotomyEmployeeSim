@@ -185,21 +185,9 @@ public class AbnormalityController : MonoBehaviour
         );
 
 
-        DepositReward();
+        GetWorkReward();
     }
 
-
-    private void DepositReward()
-    {
-        // Reward system will be implemented later.
-         // Reward system. 
-        // If work progress = positive, more boxes. bad, less boxes. 
-        // Once work is complete, reward is deposited. Quitting midway resets everything from the room and does not deposit the box. 
-
-        Debug.Log(
-            "Reward deposited."
-        );
-    }
 
  public void ResetWork()
 {
@@ -208,6 +196,22 @@ public class AbnormalityController : MonoBehaviour
     InitializeWorkProgress();
 
     Debug.Log("Work session reset.");
+}
+
+public int GetWorkReward()
+{ // When work is completed, this function is called to get the reward for the player.
+ // Later get result and calculate reward based on that.
+    if (!workCompleted)
+    {
+        return 0;
+    }
+
+    if (Data == null)
+    {
+        return 0;
+    }
+
+    return Data.baseRewardBoxes;
 }
 }
     

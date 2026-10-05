@@ -23,6 +23,9 @@ public class AbnormalityData : ScriptableObject
     [Header("Work Response")]
     public AbnormalityWorkResponse[] workResponses;
 
+    [Header("Work Reward")]
+    public int baseRewardBoxes = 4;
+
     public float GetWorkMultiplier(WorkType workType) // Returns multiplier so other scripts can use it to calculate work contribution. 
     // Basically it's literally here so it's called upon instead of having each script just fetch this information from scratch and store it. 
 {

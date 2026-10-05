@@ -12,7 +12,7 @@ public class AbnormalityEmployeeZone : MonoBehaviour
             return;
         }
 
-        room.PlayerEntered();
+        room.PlayerEntered(other.GetComponent<Player>());
     }
 
 
@@ -23,6 +23,6 @@ public class AbnormalityEmployeeZone : MonoBehaviour
             return;
         }
 
-        room.PlayerExited();
+        room.PlayerExited(other.GetComponent<Player>());
     }
 }
