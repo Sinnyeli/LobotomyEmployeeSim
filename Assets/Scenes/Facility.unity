@@ -4886,7 +4886,6 @@ MonoBehaviour:
   catalog: []
   spawnPoint: {fileID: 1210}
   reviveCost: 10
-  sellDuringShift: 1
 --- !u!1 &1280
 GameObject:
   m_ObjectHideFlags: 0
@@ -5210,7 +5209,6 @@ MonoBehaviour:
   catalog: []
   spawnPoint: {fileID: 1380}
   reviveCost: 10
-  sellDuringShift: 1
 --- !u!1 &1450
 GameObject:
   m_ObjectHideFlags: 0
@@ -5534,7 +5532,6 @@ MonoBehaviour:
   catalog: []
   spawnPoint: {fileID: 1550}
   reviveCost: 10
-  sellDuringShift: 1
 --- !u!1 &1620
 GameObject:
   m_ObjectHideFlags: 0
@@ -11233,7 +11230,6 @@ MonoBehaviour:
   catalog: []
   spawnPoint: {fileID: 2510}
   reviveCost: 10
-  sellDuringShift: 1
 --- !u!1 &2580
 GameObject:
   m_ObjectHideFlags: 0
@@ -11557,7 +11553,6 @@ MonoBehaviour:
   catalog: []
   spawnPoint: {fileID: 2680}
   reviveCost: 10
-  sellDuringShift: 1
 --- !u!1 &2750
 GameObject:
   m_ObjectHideFlags: 0

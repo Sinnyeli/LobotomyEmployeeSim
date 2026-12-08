@@ -141,7 +141,7 @@ for r in rooms:
         console = Node("Console", (0, 0, r["d"] / 2 - 1.5), parent=rn)
         spawn = Node("Spawn Point", (0, 0.5, -1.5), parent=console)
         body = cube("Body", console, (0, 0.6, 0), (1.2, 1.2, 0.6), MAT["Teal"])
-        script(body, "ShopConsole", "  catalog: []\n  spawnPoint: {fileID: %d}\n  reviveCost: 10\n  sellDuringShift: 1\n" % spawn.tr)
+        script(body, "ShopConsole", "  catalog: []\n  spawnPoint: {fileID: %d}\n  reviveCost: 10\n" % spawn.tr)
 for f, o, l, s, e in runs:
     _, wn = floors[f]
     length, mid = e - s + T, (s + e) / 2
