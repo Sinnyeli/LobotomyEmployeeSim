@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Console for the main and side hubs. Interact to open it.
-// Sells equipment for saved boxes, and revives dead employees during prep time.
+// Sells equipment for saved boxes. Weapons, armor and revives are prep time only;
+// toys and food can also be bought during a shift.
 public class ShopConsole : MonoBehaviour, IInteractable
 {
     [SerializeField] private ShopItem[] catalog;
@@ -11,9 +12,6 @@ public class ShopConsole : MonoBehaviour, IInteractable
     [SerializeField] private Transform spawnPoint;
 
     [SerializeField] private int reviveCost = 10;
-
-    [Tooltip("Allow buying equipment while a shift is running, not just in prep time.")]
-    [SerializeField] private bool sellDuringShift = true;
 
 
     private bool open;
@@ -53,9 +51,13 @@ public class ShopConsole : MonoBehaviour, IInteractable
             return false;
         }
 
-        if (!days.IsPrepTime && !(sellDuringShift && days.IsShiftActive))
+        bool canBuyNow = days.IsPrepTime || (!item.PrepOnly && days.IsShiftActive);
+
+        if (!canBuyNow)
         {
-            message = "The shop is closed right now.";
+            message = item.PrepOnly
+                ? item.displayName + " can only be bought during prep time."
+                : "The shop is closed right now.";
             return false;
         }
 

@@ -34,6 +34,10 @@ public class ShopItem : ScriptableObject
     public ResearchUnlock requiredUnlock = ResearchUnlock.Weapon;
 
 
+    // Weapons and armor are prep-time only; toys and food can be bought during a shift too.
+    public bool PrepOnly => category == ShopCategory.Weapon || category == ShopCategory.Armor;
+
+
     public bool IsUnlocked()
     {
         if (requiredAbnormality == null)
