@@ -31,18 +31,26 @@ public class WorkResolver : MonoBehaviour
             workAction.actionName
         );
 
-        foreach (
-            WorkContribution contribution
-            in workAction.contributions)
+        // One use of a tool is one action, of its main work type
+        // (the contribution with the largest amount).
+        WorkContribution main = null;
+
+        foreach (WorkContribution contribution in workAction.contributions)
         {
-            if (contribution == null)
+            if (contribution == null || contribution.workType == WorkType.None)
             {
                 continue;
             }
 
-            abnormality.ReceiveWork(
-                contribution
-            );
+            if (main == null || contribution.amount > main.amount)
+            {
+                main = contribution;
+            }
+        }
+
+        if (main != null)
+        {
+            abnormality.ReceiveWork(main);
         }
     }
 }

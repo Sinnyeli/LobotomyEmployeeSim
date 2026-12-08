@@ -1,217 +1,322 @@
+using System;
 using UnityEngine;
 
+// Runs work sessions on one abnormality.
+//
+// Each action (one use of a tool or bare hand) rolls a reaction for its work type:
+//   Success -> 1 box, Neutral -> 50/50 for a box, Failure -> nothing.
+// Each action fills the progress bar by one step. When it is full (Data.actionsRequired),
+// the session is rated by boxes / actions: 66%+ Good, 33%-66% Neutral, 33% or lower Bad.
+// The rating may lower the abnormality's counter; at 0, its AbnormalityBehaviours react.
 public class AbnormalityController : MonoBehaviour
 {
-    [Header("Work Progress")]
-    [SerializeField] private WorkProgress[] workProgress;
+    private const float GoodThreshold = 0.66f;
+    private const float BadThreshold = 0.33f;
+
+
+    [Header("Session (read only)")]
+    [SerializeField] private WorkType sessionWorkType = WorkType.None;
+    [SerializeField] private int actionsTaken;
+    [SerializeField] private int boxesGained;
+    [SerializeField] private bool workCompleted;
+    [SerializeField] private WorkRating lastRating = WorkRating.Neutral;
+
+    [Header("Counter (read only)")]
+    [SerializeField] private int counter;
+
 
     private Abnormality abnormality;
-
-    private bool workCompleted;
-
-
-    public bool WorkCompleted
-    {
-        get
-        {
-            return workCompleted;
-        }
-    }
+    private AbnormalityBehaviour[] behaviours;
 
 
-    public AbnormalityData Data
-    {
-        get
-        {
-            if (abnormality == null)
-            {
-                return null;
-            }
+    // Fired after every action: work type, reaction, whether a box was gained.
+    public event Action<WorkType, WorkReaction, bool> OnActionResolved;
 
-            return abnormality.Data;
-        }
-    }
+    // Fired when the progress bar fills: rating, boxes, actions.
+    public event Action<WorkRating, int, int> OnWorkCompleted;
 
+    // Fired when the counter changes: new value, max.
+    public event Action<int, int> OnCounterChanged;
+
+    public event Action OnCounterReachedZero;
+
+
+    // --------------------------------------------------
+    // PROPERTIES
+    // --------------------------------------------------
+
+    public AbnormalityData Data => abnormality != null ? abnormality.Data : null;
+    public bool WorkCompleted => workCompleted;
+    public WorkType SessionWorkType => sessionWorkType;
+    public int ActionsTaken => actionsTaken;
+    public int ActionsRequired => Data != null ? Mathf.Max(1, Data.actionsRequired) : 1;
+    public int BoxesGained => boxesGained;
+    public float Progress => Mathf.Clamp01((float)actionsTaken / ActionsRequired);
+    public WorkRating LastRating => lastRating;
+    public int Counter => counter;
+    public bool HasCounter => Data != null && Data.maxCounter > 0;
+
+
+    // --------------------------------------------------
+    // LIFECYCLE
+    // --------------------------------------------------
 
     private void Awake()
     {
-        abnormality =
-            GetComponent<Abnormality>();
+        abnormality = GetComponent<Abnormality>();
+        behaviours = GetComponents<AbnormalityBehaviour>();
 
-        InitializeWorkProgress();
+        ResetCounter();
     }
 
 
-    private void InitializeWorkProgress()
+    private void Start()
     {
-        workProgress = new WorkProgress[4];
-
-        workProgress[0] = new WorkProgress
+        if (DayManager.Instance != null)
         {
-            workType = WorkType.Instinct,
-            requiredAmount = 10f
-        };
-
-        workProgress[1] = new WorkProgress
-        {
-            workType = WorkType.Insight,
-            requiredAmount = 10f
-        };
-
-        workProgress[2] = new WorkProgress
-        {
-            workType = WorkType.Attachment,
-            requiredAmount = 10f
-        };
-
-        workProgress[3] = new WorkProgress
-        {
-            workType = WorkType.Repression,
-            requiredAmount = 10f
-        };
+            DayManager.Instance.OnDayBegan += HandleDayBegan;
+        }
     }
 
 
-    public void ReceiveWork(
-        WorkContribution contribution)
+    private void OnDestroy()
     {
-        if (workCompleted)
+        if (DayManager.Instance != null)
+        {
+            DayManager.Instance.OnDayBegan -= HandleDayBegan;
+        }
+    }
+
+
+    private void HandleDayBegan(int day)
+    {
+        if (Data != null && Data.resetCounterEachDay)
+        {
+            ResetCounter();
+        }
+    }
+
+
+    // --------------------------------------------------
+    // WORK
+    // --------------------------------------------------
+
+    // Called by WorkResolver. One call is one action.
+    public void ReceiveWork(WorkContribution contribution)
+    {
+        if (contribution == null)
         {
             return;
         }
 
-        if (contribution == null)
+        PerformAction(contribution.workType);
+    }
+
+
+    public void PerformAction(WorkType workType)
+    {
+        if (workCompleted || workType == WorkType.None)
         {
             return;
         }
 
         if (Data == null)
         {
-            Debug.LogWarning(
-                "AbnormalityData is missing."
-            );
+            Debug.LogWarning("AbnormalityData is missing.");
 
             return;
         }
 
-
-        float multiplier =
-            Data.GetWorkMultiplier(
-                contribution.workType
-            );
-
-
-        float finalAmount =
-            contribution.amount * multiplier;
-
-
-        AddWorkProgress(
-            contribution.workType,
-            finalAmount
-        );
-    }
-
-
-    private void AddWorkProgress(
-        WorkType workType,
-        float amount)
-    {
-        WorkProgress progress =
-            GetWorkProgress(workType);
-
-
-        if (progress == null)
+        // A session sticks to the work type of its first action.
+        if (sessionWorkType == WorkType.None)
         {
+            sessionWorkType = workType;
+        }
+        else if (workType != sessionWorkType)
+        {
+            Debug.Log(
+                "This session is " + sessionWorkType + " work. " +
+                workType + " actions are ignored until it ends."
+            );
+
             return;
         }
 
+        WorkReaction reaction = RollReaction(workType);
 
-        progress.Add(amount);
+        bool gotBox =
+            reaction == WorkReaction.Success ||
+            (reaction == WorkReaction.Neutral && UnityEngine.Random.value < 0.5f);
 
+        actionsTaken++;
+
+        if (gotBox)
+        {
+            boxesGained++;
+        }
 
         Debug.Log(
-            workType +
-            " Progress: " +
-            progress.currentAmount +
-            " / " +
-            progress.requiredAmount
+            Data.abnormalityName + " " + workType + " action " +
+            actionsTaken + "/" + ActionsRequired + ": " + reaction +
+            (gotBox ? " (+1 box)" : "") + ". Boxes: " + boxesGained
         );
 
+        OnActionResolved?.Invoke(workType, reaction, gotBox);
 
-        if (progress.IsComplete)
+        foreach (AbnormalityBehaviour behaviour in behaviours)
+        {
+            behaviour.OnActionResolved(workType, reaction, gotBox);
+        }
+
+        if (actionsTaken >= ActionsRequired)
         {
             CompleteWork();
         }
     }
 
 
-    private WorkProgress GetWorkProgress(
-        WorkType workType)
+    private WorkReaction RollReaction(WorkType workType)
     {
-        if (workProgress == null)
+        AbnormalityWorkResponse response = Data.GetResponse(workType);
+
+        float success = response != null ? response.successChance : 0.5f;
+        float neutral = response != null ? response.neutralChance : 0.3f;
+
+        float roll = UnityEngine.Random.value;
+
+        if (roll < success)
         {
-            return null;
+            return WorkReaction.Success;
         }
 
-
-        foreach (WorkProgress progress
-                 in workProgress)
+        if (roll < success + neutral)
         {
-            if (progress != null &&
-                progress.workType == workType)
-            {
-                return progress;
-            }
+            return WorkReaction.Neutral;
         }
 
-
-        return null;
+        return WorkReaction.Failure;
     }
 
 
     private void CompleteWork()
     {
-        if (workCompleted)
+        workCompleted = true;
+
+        lastRating = RateSession(boxesGained, actionsTaken);
+
+        Debug.Log(
+            "WORK COMPLETE on " + Data.abnormalityName + ": " +
+            boxesGained + "/" + actionsTaken + " boxes, rated " + lastRating + "."
+        );
+
+        OnWorkCompleted?.Invoke(lastRating, boxesGained, actionsTaken);
+
+        foreach (AbnormalityBehaviour behaviour in behaviours)
+        {
+            behaviour.OnWorkCompleted(lastRating, boxesGained, actionsTaken);
+        }
+
+        int drop = Data.GetCounterDrop(lastRating);
+
+        if (drop > 0)
+        {
+            ReduceCounter(drop);
+        }
+    }
+
+
+    public static WorkRating RateSession(int boxes, int actions)
+    {
+        if (actions <= 0)
+        {
+            return WorkRating.Bad;
+        }
+
+        float ratio = (float)boxes / actions;
+
+        if (ratio >= GoodThreshold)
+        {
+            return WorkRating.Good;
+        }
+
+        if (ratio <= BadThreshold)
+        {
+            return WorkRating.Bad;
+        }
+
+        return WorkRating.Neutral;
+    }
+
+
+    // Ends the session so the next one can start fresh. Called when the room closes again.
+    public void ResetWork()
+    {
+        sessionWorkType = WorkType.None;
+        actionsTaken = 0;
+        boxesGained = 0;
+        workCompleted = false;
+
+        Debug.Log("Work session reset.");
+    }
+
+
+    // Boxes from the finished session. 0 while the session is still running.
+    public int GetWorkReward()
+    {
+        return workCompleted ? boxesGained : 0;
+    }
+
+
+    // --------------------------------------------------
+    // COUNTER
+    // --------------------------------------------------
+
+    public void ReduceCounter(int amount)
+    {
+        if (!HasCounter || counter <= 0 || amount <= 0)
         {
             return;
         }
 
+        SetCounter(counter - amount);
 
-        workCompleted = true;
+        if (counter == 0)
+        {
+            Debug.Log(Data.abnormalityName + "'s counter reached 0.");
 
+            OnCounterReachedZero?.Invoke();
 
-        Debug.Log(
-            "WORK COMPLETE!"
-        );
-
-
-        GetWorkReward();
+            foreach (AbnormalityBehaviour behaviour in behaviours)
+            {
+                behaviour.OnCounterReachedZero();
+            }
+        }
     }
 
 
- public void ResetWork()
-{
-    workCompleted = false;
-
-    InitializeWorkProgress();
-
-    Debug.Log("Work session reset.");
-}
-
-public int GetWorkReward()
-{ // When work is completed, this function is called to get the reward for the player.
- // Later get result and calculate reward based on that.
-    if (!workCompleted)
+    public void RestoreCounter(int amount)
     {
-        return 0;
+        if (!HasCounter || amount <= 0)
+        {
+            return;
+        }
+
+        SetCounter(counter + amount);
     }
 
-    if (Data == null)
+
+    public void ResetCounter()
     {
-        return 0;
+        SetCounter(Data != null ? Data.maxCounter : 0);
     }
 
-    return Data.baseRewardBoxes;
+
+    private void SetCounter(int value)
+    {
+        int max = Data != null ? Data.maxCounter : 0;
+
+        counter = Mathf.Clamp(value, 0, max);
+
+        OnCounterChanged?.Invoke(counter, max);
+    }
 }
-}
-    
