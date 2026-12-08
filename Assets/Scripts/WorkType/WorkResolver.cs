@@ -17,6 +17,15 @@ public class WorkResolver : MonoBehaviour
             return;
         }
 
+        // No work outside a shift. Scenes without a DayManager still allow work for testing.
+        if (DayManager.Instance != null &&
+            !DayManager.Instance.IsShiftActive)
+        {
+            Debug.Log("Work refused: the day has not begun.");
+
+            return;
+        }
+
         Debug.Log(
             "Resolving Work: " +
             workAction.actionName

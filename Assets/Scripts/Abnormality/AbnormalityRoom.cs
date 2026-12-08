@@ -686,6 +686,21 @@ private void DistributeReward()
     }
 
 
+    // Count the boxes toward today's quota and research on this abnormality.
+    if (DayManager.Instance != null)
+    {
+        DayManager.Instance.AddBoxes(totalBoxes);
+    }
+
+    if (ResearchManager.Instance != null)
+    {
+        ResearchManager.Instance.AddResearchFromBoxes(
+            assignedAbnormality,
+            totalBoxes
+        );
+    }
+
+
     int boxesPerPlayer =
         Mathf.CeilToInt(
             (float)totalBoxes /
