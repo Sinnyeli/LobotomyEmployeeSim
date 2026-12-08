@@ -15,12 +15,14 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
     private PlayerInput inputHandler;
+    private PlayerGifts gifts;
 
     private bool isGrounded;
     private float verticalVelocity;
 
     private void Awake()
     {
+        gifts = GetComponent<PlayerGifts>();
         controller = GetComponent<CharacterController>();
         inputHandler = GetComponent<PlayerInput>();
     }
@@ -47,6 +49,11 @@ public class PlayerMovement : MonoBehaviour
         if (inputHandler.IsSprinting)
         {
             currentSpeed = sprintSpeed;
+        }
+
+        if (gifts != null)
+        {
+            currentSpeed *= 1f + gifts.GetBonus(GiftStat.MoveSpeedPercent) / 100f;
         }
 
         controller.Move(

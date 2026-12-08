@@ -23,33 +23,73 @@ public class AbnormalityData : ScriptableObject
     [Header("Work Response")]
     public AbnormalityWorkResponse[] workResponses;
 
-    [Header("Work Reward")]
+    [Header("Work Session")]
+    [Tooltip("Length of the progress bar: actions needed to finish one work session. " +
+             "Safer abnormalities need fewer, dangerous ones need more.")]
+    [Min(1)] public int actionsRequired = 10;
+
+    [Tooltip("Not used by the action system: boxes now come from each action's reaction.")]
     public int baseRewardBoxes = 4;
 
-    public float GetWorkMultiplier(WorkType workType) // Returns multiplier so other scripts can use it to calculate work contribution. 
-    // Basically it's literally here so it's called upon instead of having each script just fetch this information from scratch and store it. 
-{
-    if (workResponses == null)
+    [Header("Counter")]
+    [Tooltip("Starting value of the abnormality's counter. 0 means it has no counter.")]
+    [Min(0)] public int maxCounter = 3;
+
+    [Tooltip("How much the counter drops after a session with each rating.")]
+    [Min(0)] public int counterDropOnBad = 1;
+    [Min(0)] public int counterDropOnNeutral = 0;
+    [Min(0)] public int counterDropOnGood = 0;
+
+    [Tooltip("How much the counter drops when a player leaves before the progress bar is full.")]
+    [Min(0)] public int counterDropOnAbandon = 0;
+
+    [Tooltip("Restore the counter to full when a new day begins.")]
+    public bool resetCounterEachDay = true;
+
+    [Header("Gift")]
+    [Tooltip("Accessory this abnormality can give after a finished work session.")]
+    public GiftData gift;
+
+    [Range(0f, 1f)]
+    [Tooltip("Chance per finished session that one player inside receives the gift.")]
+    public float giftChance = 0.05f;
+
+
+    // Returns how this abnormality reacts to a work type, or null if it has no entry for it.
+    public AbnormalityWorkResponse GetResponse(WorkType workType)
     {
-        return 1.0f;
+        if (workResponses == null)
+        {
+            return null;
+        }
+
+        foreach (AbnormalityWorkResponse response in workResponses)
+        {
+            if (response != null && response.workType == workType)
+            {
+                return response;
+            }
+        }
+
+        return null;
     }
 
 
-    for (int i = 0; i < workResponses.Length; i++)
+    public int GetCounterDrop(WorkRating rating)
     {
-        if (workResponses[i] == null)
+        switch (rating)
         {
-            continue;
-        }
-
-
-        if (workResponses[i].workType == workType)
-        {
-            return workResponses[i].multiplier;
+            case WorkRating.Good: return counterDropOnGood;
+            case WorkRating.Neutral: return counterDropOnNeutral;
+            default: return counterDropOnBad;
         }
     }
 
 
-    return 1.0f;
-}
+    public float GetWorkMultiplier(WorkType workType)
+    {
+        AbnormalityWorkResponse response = GetResponse(workType);
+
+        return response != null ? response.multiplier : 1f;
+    }
 }

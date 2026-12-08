@@ -7,6 +7,9 @@ public class PlayerLook : MonoBehaviour
 
     private PlayerInput inputHandler;
 
+    // Set by menus (like the shop console) to free the cursor and stop looking around.
+    public static bool MenuOpen { get; private set; }
+
     private float xRotation;
 
     private void Awake()
@@ -22,8 +25,21 @@ public class PlayerLook : MonoBehaviour
         Cursor.visible = false;
     }
 
+    public static void SetMenuOpen(bool open)
+    {
+        MenuOpen = open;
+        Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = open;
+    }
+
+
     private void Update()
     {
+        if (MenuOpen)
+        {
+            return;
+        }
+
         Vector2 lookInput =
             inputHandler.LookInput;
 
