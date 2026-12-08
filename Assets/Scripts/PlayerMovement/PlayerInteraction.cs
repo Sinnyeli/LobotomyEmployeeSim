@@ -25,6 +25,15 @@ public class PlayerInteraction : MonoBehaviour
 
     private void Update()
     {
+        // A console menu is open: clicks go to the menu, not the world.
+        if (PlayerLook.MenuOpen)
+        {
+            inputHandler.ResetLeftClick();
+            inputHandler.ResetRightClick();
+
+            return;
+        }
+
         if (inputHandler.LeftClickPressed)
         {
             HandleHand(HandType.Left);

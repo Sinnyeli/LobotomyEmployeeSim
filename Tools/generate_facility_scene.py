@@ -58,7 +58,8 @@ for (f, o, l), idx in sorted(lines.items()):
 MAT = {k: guid_of(A("Material", f"M_{k}.mat")) for k in ["FloorGray", "WallCream", "Teal"]}
 SCRIPT = {k: guid_of(A("Scripts", p)) for k, p in {
     "WorkResolver": "WorkType/WorkResolver.cs", "DayManager": "Manager/DayManager.cs",
-    "ResearchManager": "Manager/ResearchManager.cs", "DayDebugHUD": "Manager/DayDebugHUD.cs"}.items()}
+    "ResearchManager": "Manager/ResearchManager.cs", "DayDebugHUD": "Manager/DayDebugHUD.cs",
+    "ShopConsole": "Shop/ShopConsole.cs"}.items()}
 PLAYER = guid_of(A("Prefabs", "Player.prefab"))
 
 out, nid = [], [1000]
@@ -112,11 +113,11 @@ def cube(name, parent, pos, scale, mat):
                     "  serializedVersion: 3\n  m_Size: {x: 1, y: 1, z: 1}\n  m_Center: {x: 0, y: 0, z: 0}\n"))
     return n
 
-def script(node, name):
+def script(node, name, fields=""):
     cid = new_id()
     node.comps.append((cid, f"--- !u!114 &$ID\nMonoBehaviour:\n{HDR}  m_GameObject: {{fileID: $GO}}\n  m_Enabled: 1\n"
                        f"  m_EditorHideFlags: 0\n  m_Script: {{fileID: 11500000, guid: {SCRIPT[name]}, type: 3}}\n"
-                       "  m_Name: \n  m_EditorClassIdentifier: \n"))
+                       "  m_Name: \n  m_EditorClassIdentifier: \n" + fields))
     return cid
 
 # ---------------- facility ----------------
@@ -135,6 +136,12 @@ for r in rooms:
     cube("Floor", rn, (0, -0.1, 0), (r["w"], 0.2, r["d"]), MAT["Teal"] if r["kind"] == "ContainmentCell" else MAT["FloorGray"])
     if r["kind"] == "ContainmentCell":
         Node("Abnormality Spawn", parent=rn)
+    if r["kind"] == "Hub":
+        # Shop console against the hub's north side, facing south into the room.
+        console = Node("Console", (0, 0, r["d"] / 2 - 1.5), parent=rn)
+        spawn = Node("Spawn Point", (0, 0.5, -1.5), parent=console)
+        body = cube("Body", console, (0, 0.6, 0), (1.2, 1.2, 0.6), MAT["Teal"])
+        script(body, "ShopConsole", "  catalog: []\n  spawnPoint: {fileID: %d}\n  reviveCost: 10\n  sellDuringShift: 1\n" % spawn.tr)
 for f, o, l, s, e in runs:
     _, wn = floors[f]
     length, mid = e - s + T, (s + e) / 2

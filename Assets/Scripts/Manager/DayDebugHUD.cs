@@ -52,7 +52,7 @@ public class DayDebugHUD : MonoBehaviour
 
         GUILayout.Label("Day " + day.CurrentDay + " / " + day.TotalDays + "   (" + day.CurrentPhase + ")");
         GUILayout.Label("Boxes: " + day.BoxesToday + " / " + day.CurrentQuota + (day.IsQuotaMet ? "   QUOTA MET" : ""));
-        GUILayout.Label("Score: " + day.RunScore);
+        GUILayout.Label("Saved boxes (score): " + day.SavedBoxes);
 
         if (ResearchManager.Instance != null)
         {

@@ -21,6 +21,7 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     public event Action<float, float> OnSanityChanged; // current, max
     public event Action OnDied;
     public event Action OnPanicked;
+    public event Action OnRevived;
 
 
     public float Health => health;
@@ -58,10 +59,31 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     }
 
 
-    // Dead or panicking employees come back for the next day.
+    // Living employees are refreshed for the next day. The dead stay dead until revived at a console.
     private void HandleDayPrepared(int day)
     {
+        if (!IsDead)
+        {
+            RestoreAll();
+        }
+    }
+
+
+    // Brings a dead employee back with full health and sanity.
+    public bool Revive()
+    {
+        if (!IsDead)
+        {
+            return false;
+        }
+
         RestoreAll();
+
+        Debug.Log(name + " was revived.");
+
+        OnRevived?.Invoke();
+
+        return true;
     }
 
 
@@ -112,7 +134,26 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
     private float Resist(float amount, GiftStat resist)
     {
-        return amount * Mathf.Clamp01(1f - Bonus(resist) / 100f);
+        float armorMultiplier = armor != null ? armor.GetMultiplier(resist) : 1f;
+
+        return amount * armorMultiplier * Mathf.Clamp01(1f - Bonus(resist) / 100f);
+    }
+
+
+    // --------------------------------------------------
+    // ARMOR
+    // --------------------------------------------------
+
+    private ArmorItem armor;
+
+    public ArmorItem Armor => armor;
+
+    // Wears armor, replacing any armor already worn.
+    public void EquipArmor(ArmorItem newArmor)
+    {
+        armor = newArmor;
+
+        Debug.Log(name + " now wears " + (newArmor != null ? newArmor.name : "no armor") + ".");
     }
 
 

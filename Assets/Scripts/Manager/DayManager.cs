@@ -33,7 +33,7 @@ public class DayManager : MonoBehaviour
     [SerializeField] private DayPhase currentPhase = DayPhase.PreDay;
     [SerializeField] private int currentDay = 1;
     [SerializeField] private int boxesToday;
-    [SerializeField] private int runScore;
+    [SerializeField] private int savedBoxes;
 
 
     // Fired after the phase changes. Rooms, UI and research listen to these.
@@ -45,6 +45,7 @@ public class DayManager : MonoBehaviour
     public event Action<int> OnRunFinished;       // final score
     public event Action OnRunReset;
     public event Action<int, int> OnBoxesChanged; // boxes today, quota
+    public event Action<int> OnSavedBoxesChanged; // spendable saved boxes
 
 
     // --------------------------------------------------
@@ -55,7 +56,10 @@ public class DayManager : MonoBehaviour
     public int CurrentDay => currentDay;
     public int TotalDays => quotaPerDay.Length;
     public int BoxesToday => boxesToday;
-    public int RunScore => runScore;
+    // Excess boxes from finished days. Spent on revives and equipment; what is left is the final score.
+    public int SavedBoxes => savedBoxes;
+    public int RunScore => savedBoxes;
+    public bool IsPrepTime => currentPhase == DayPhase.PreDay;
     public bool IsShiftActive => currentPhase == DayPhase.Shift;
     public float ClosingTimeLeft { get; private set; }
     public int CurrentQuota => GetQuota(currentDay);
@@ -177,10 +181,12 @@ public class DayManager : MonoBehaviour
 
     private void FinishDay()
     {
-        // Excess boxes go to the score and do not carry over.
+        // Excess boxes are saved for revives and equipment. Today's count does not carry over.
         int excess = Mathf.Max(0, boxesToday - CurrentQuota);
 
-        runScore += excess;
+        savedBoxes += excess;
+
+        OnSavedBoxesChanged?.Invoke(savedBoxes);
 
         int endedDay = currentDay;
 
@@ -192,9 +198,9 @@ public class DayManager : MonoBehaviour
         {
             currentPhase = DayPhase.RunOver;
 
-            Debug.Log("Run finished. Final score: " + runScore);
+            Debug.Log("Run finished. Final score: " + savedBoxes);
 
-            OnRunFinished?.Invoke(runScore);
+            OnRunFinished?.Invoke(savedBoxes);
 
             return;
         }
@@ -214,7 +220,8 @@ public class DayManager : MonoBehaviour
     {
         currentDay = 1;
         boxesToday = 0;
-        runScore = 0;
+        savedBoxes = 0;
+        OnSavedBoxesChanged?.Invoke(savedBoxes);
         currentPhase = DayPhase.PreDay;
 
         Debug.Log("Facility reset to day 1.");
@@ -246,6 +253,21 @@ public class DayManager : MonoBehaviour
         boxesToday += amount;
 
         OnBoxesChanged?.Invoke(boxesToday, CurrentQuota);
+    }
+
+
+    public bool TrySpendSavedBoxes(int amount)
+    {
+        if (amount < 0 || savedBoxes < amount)
+        {
+            return false;
+        }
+
+        savedBoxes -= amount;
+
+        OnSavedBoxesChanged?.Invoke(savedBoxes);
+
+        return true;
     }
 
 
