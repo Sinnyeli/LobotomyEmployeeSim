@@ -72,28 +72,28 @@ public class FacilityLayout : ScriptableObject
     public Room[] rooms =
     {
         // ---------------- Top floor ----------------
-        new Room("Main Hub", 0, RoomKind.Hub, -6, -6, 12, 12),
-        new Room("Side Hub W", 0, RoomKind.Hub, -14, -7, 8, 8),
-        new Room("Side Hub E", 0, RoomKind.Hub, 6, -7, 8, 8),
-        new Room("Containment Hall W", 0, RoomKind.Hallway, -12, 1, 6, 5),
-        new Room("Containment Hall E", 0, RoomKind.Hallway, 6, 1, 6, 5),
-        new Room("Cell 1", 0, RoomKind.ContainmentCell, -12, 6, 6, 6),
-        new Room("Cell 2", 0, RoomKind.ContainmentCell, 6, 6, 6, 6),
-        new Room("Elevator Hall W", 0, RoomKind.Hallway, -20, -3, 6, 4),
-        new Room("Elevator Hall E", 0, RoomKind.Hallway, 14, -3, 6, 4),
-        new Room("Elevator W", 0, RoomKind.ElevatorShaft, -19, 1, 3, 3),
-        new Room("Elevator E", 0, RoomKind.ElevatorShaft, 16, 1, 3, 3),
+        new Room("Main Hub", 0, RoomKind.Hub, -12, -12, 24, 24),
+        new Room("Side Hub W", 0, RoomKind.Hub, -28, -14, 16, 16),
+        new Room("Side Hub E", 0, RoomKind.Hub, 12, -14, 16, 16),
+        new Room("Containment Hall W", 0, RoomKind.Hallway, -28, 2, 16, 5),
+        new Room("Containment Hall E", 0, RoomKind.Hallway, 12, 2, 16, 5),
+        new Room("Cell 1", 0, RoomKind.ContainmentCell, -26, 7, 6, 6),
+        new Room("Cell 2", 0, RoomKind.ContainmentCell, 20, 7, 6, 6),
+        new Room("Elevator Hall W", 0, RoomKind.Hallway, -34, -8, 6, 4),
+        new Room("Elevator Hall E", 0, RoomKind.Hallway, 28, -8, 6, 4),
+        new Room("Elevator W", 0, RoomKind.ElevatorShaft, -33, -4, 3, 3),
+        new Room("Elevator E", 0, RoomKind.ElevatorShaft, 30, -4, 3, 3),
 
         // ---------------- Bottom floor ----------------
-        new Room("Lower Containment Hall", 1, RoomKind.Hallway, -6, -3, 12, 6),
-        new Room("Cell 3", 1, RoomKind.ContainmentCell, -6, 3, 6, 6),
-        new Room("Cell 4", 1, RoomKind.ContainmentCell, 0, 3, 6, 6),
-        new Room("Lower Side Hub W", 1, RoomKind.Hub, -14, -4, 8, 8),
-        new Room("Lower Side Hub E", 1, RoomKind.Hub, 6, -4, 8, 8),
-        new Room("Lower Elevator Hall W", 1, RoomKind.Hallway, -20, -7, 6, 8),
-        new Room("Lower Elevator Hall E", 1, RoomKind.Hallway, 14, -7, 6, 8),
-        new Room("Lower Elevator W", 1, RoomKind.ElevatorShaft, -19, 1, 3, 3),
-        new Room("Lower Elevator E", 1, RoomKind.ElevatorShaft, 16, 1, 3, 3)
+        new Room("Lower Containment Hall", 1, RoomKind.Hallway, -12, -3, 24, 6),
+        new Room("Cell 3", 1, RoomKind.ContainmentCell, -9, 3, 6, 6),
+        new Room("Cell 4", 1, RoomKind.ContainmentCell, 3, 3, 6, 6),
+        new Room("Lower Side Hub W", 1, RoomKind.Hub, -28, -8, 16, 16),
+        new Room("Lower Side Hub E", 1, RoomKind.Hub, 12, -8, 16, 16),
+        new Room("Lower Elevator Hall W", 1, RoomKind.Hallway, -34, -12, 6, 8),
+        new Room("Lower Elevator Hall E", 1, RoomKind.Hallway, 28, -12, 6, 8),
+        new Room("Lower Elevator W", 1, RoomKind.ElevatorShaft, -33, -4, 3, 3),
+        new Room("Lower Elevator E", 1, RoomKind.ElevatorShaft, 30, -4, 3, 3)
     };
 
 
