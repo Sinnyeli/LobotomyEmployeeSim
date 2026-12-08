@@ -2,21 +2,24 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Console for the main and side hubs. Interact to open it.
+// Weapons and Armor: bought with saved boxes, prep time only.
 // Revive: brings back dead employees with saved boxes, prep time only.
 // Locker: the user's personal locker, the same one from every hub.
 // Food is sold separately by VendingMachine.
 public class ShopConsole : MonoBehaviour, IInteractable
 {
-    [Tooltip("Where revived employees stand.")]
+    [SerializeField] private GearItem[] gear;
+
+    [Tooltip("Where bought gear appears and revived employees stand.")]
     [SerializeField] private Transform spawnPoint;
 
     [SerializeField] private int reviveCost = 10;
 
 
     private bool open;
-    private enum Tab { Revive, Locker }
+    private enum Tab { Weapons, Armor, Revive, Locker }
 
-    private Tab tab = Tab.Revive;
+    private Tab tab = Tab.Weapons;
     private string message = "";
     private Vector2 scroll;
 
@@ -42,6 +45,44 @@ public class ShopConsole : MonoBehaviour, IInteractable
     // --------------------------------------------------
     // ACTIONS
     // --------------------------------------------------
+
+    public bool TryBuy(GearItem item)
+    {
+        DayManager days = DayManager.Instance;
+
+        if (item == null || days == null)
+        {
+            return false;
+        }
+
+        if (!days.IsPrepTime)
+        {
+            message = "Weapons and armor can only be bought during prep time.";
+            return false;
+        }
+
+        if (!item.IsUnlocked())
+        {
+            message = item.displayName + " needs more research first.";
+            return false;
+        }
+
+        if (!days.TrySpendSavedBoxes(item.cost))
+        {
+            message = "Not enough saved boxes for " + item.displayName + ".";
+            return false;
+        }
+
+        if (item.prefab != null)
+        {
+            Instantiate(item.prefab, SpawnPosition, Quaternion.identity);
+        }
+
+        message = "Bought " + item.displayName + ".";
+
+        return true;
+    }
+
 
     public bool TryRevive(PlayerVitals target)
     {
@@ -118,7 +159,15 @@ public class ShopConsole : MonoBehaviour, IInteractable
 
         scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(270f));
 
-        if (tab == Tab.Revive)
+        if (tab == Tab.Weapons)
+        {
+            DrawGear(GearCategory.Weapon);
+        }
+        else if (tab == Tab.Armor)
+        {
+            DrawGear(GearCategory.Armor);
+        }
+        else if (tab == Tab.Revive)
         {
             DrawRevive();
         }
@@ -137,6 +186,45 @@ public class ShopConsole : MonoBehaviour, IInteractable
         }
 
         GUILayout.EndArea();
+    }
+
+
+    private void DrawGear(GearCategory category)
+    {
+        GUILayout.Label("Prep time only.");
+
+        bool any = false;
+
+        if (gear != null)
+        {
+            foreach (GearItem item in gear)
+            {
+                if (item == null || item.category != category)
+                {
+                    continue;
+                }
+
+                any = true;
+                bool unlocked = item.IsUnlocked();
+
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(item.displayName + (unlocked ? "" : "  (needs research)"), GUILayout.Width(260f));
+
+                GUI.enabled = unlocked;
+                if (GUILayout.Button("Buy  " + item.cost))
+                {
+                    TryBuy(item);
+                }
+                GUI.enabled = true;
+
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        if (!any)
+        {
+            GUILayout.Label("Nothing in stock.");
+        }
     }
 
 

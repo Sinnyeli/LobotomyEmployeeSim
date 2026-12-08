@@ -141,7 +141,7 @@ for r in rooms:
         console = Node("Console", (0, 0, r["d"] / 2 - 1.5), parent=rn)
         spawn = Node("Spawn Point", (0, 0.5, -1.5), parent=console)
         body = cube("Body", console, (0, 0.6, 0), (1.2, 1.2, 0.6), MAT["Teal"])
-        script(body, "ShopConsole", "  spawnPoint: {fileID: %d}\n  reviveCost: 10\n" % spawn.tr)
+        script(body, "ShopConsole", "  gear: []\n  spawnPoint: {fileID: %d}\n  reviveCost: 10\n" % spawn.tr)
         # Food vending machine in the south-east corner, facing north into the room.
         vend = Node("Vending Machine", (r["w"] / 2 - 1.5, 0, -r["d"] / 2 + 1), parent=rn)
         drop = Node("Dispense Point", (0, 0.4, 1.0), parent=vend)

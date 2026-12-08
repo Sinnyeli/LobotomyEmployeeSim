@@ -4884,6 +4884,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 390b82cc07d84c8cbd49ca5b592a6638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gear: []
   spawnPoint: {fileID: 1210}
   reviveCost: 10
 --- !u!1 &1280
@@ -5391,6 +5392,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 390b82cc07d84c8cbd49ca5b592a6638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gear: []
   spawnPoint: {fileID: 1480}
   reviveCost: 10
 --- !u!1 &1550
@@ -5898,6 +5900,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 390b82cc07d84c8cbd49ca5b592a6638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gear: []
   spawnPoint: {fileID: 1750}
   reviveCost: 10
 --- !u!1 &1820
@@ -11780,6 +11783,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 390b82cc07d84c8cbd49ca5b592a6638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gear: []
   spawnPoint: {fileID: 2810}
   reviveCost: 10
 --- !u!1 &2880
@@ -12287,6 +12291,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 390b82cc07d84c8cbd49ca5b592a6638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gear: []
   spawnPoint: {fileID: 3080}
   reviveCost: 10
 --- !u!1 &3150
