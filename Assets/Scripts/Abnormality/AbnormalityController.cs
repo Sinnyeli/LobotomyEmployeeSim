@@ -251,6 +251,19 @@ public class AbnormalityController : MonoBehaviour
     // Ends the session so the next one can start fresh. Called when the room closes again.
     public void ResetWork()
     {
+        // Leaving before the bar is full gives no boxes, and some abnormalities react to it.
+        if (!workCompleted && actionsTaken > 0 && Data != null)
+        {
+            Debug.Log(Data.abnormalityName + " work abandoned after " + actionsTaken + " actions.");
+
+            foreach (AbnormalityBehaviour behaviour in behaviours)
+            {
+                behaviour.OnWorkAbandoned(sessionWorkType, actionsTaken);
+            }
+
+            ReduceCounter(Data.counterDropOnAbandon);
+        }
+
         sessionWorkType = WorkType.None;
         actionsTaken = 0;
         boxesGained = 0;

@@ -108,6 +108,8 @@ GameObject:
   - component: {fileID: 3797925861323894345}
   - component: {fileID: 2562980515354389548}
   - component: {fileID: 8546546673126402808}
+  - component: {fileID: 7364202226666586703}
+  - component: {fileID: 4060317136984081212}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -415,3 +417,32 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cae3f9537776dea41855a724b56dd2c9, type: 3}
   m_PrefabInstance: {fileID: 7349045607974265698}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7364202226666586703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6438816410781921246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4e807d4ea384008a64010c16f4f4eec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  baseMaxHealth: 100
+  baseMaxSanity: 100
+  health: 100
+  sanity: 100
+--- !u!114 &4060317136984081212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6438816410781921246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4791ec3049ba4bb0bead32e7838f2494, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  equipped: []

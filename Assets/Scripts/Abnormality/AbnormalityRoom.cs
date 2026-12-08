@@ -70,12 +70,19 @@ public class AbnormalityRoom : MonoBehaviour
         }
 
 
+        if (DayManager.Instance != null)
+        {
+            DayManager.Instance.OnFacilityPurge += PurgeRoom;
+        }
+
+
         if (assignedAbnormality == null)
         {
             ChangeState(RoomState.Inactive);
         }
-        else
+        else if (abnormalityInstance == null)
         {
+            // Skip if something (like the day schedule) already assigned and spawned it.
             SpawnAbnormality();
 
             ChangeState(RoomState.Closed);
@@ -88,6 +95,89 @@ public class AbnormalityRoom : MonoBehaviour
         if (outerDoor != null)
         {
             outerDoor.OnDoorClosed -= OnOuterDoorClosed;
+        }
+
+        if (DayManager.Instance != null)
+        {
+            DayManager.Instance.OnFacilityPurge -= PurgeRoom;
+        }
+    }
+
+
+    // --------------------------------------------------
+    // END-OF-DAY PURGE
+    // --------------------------------------------------
+
+    // Hard reset at the end of the day: everyone still inside dies, loose items inside
+    // are destroyed, and the room returns to Closed. Only the abnormality is left.
+    public void PurgeRoom()
+    {
+        if (currentState == RoomState.Inactive)
+        {
+            return;
+        }
+
+        foreach (Player player in new List<Player>(playersInside))
+        {
+            if (player == null)
+            {
+                continue;
+            }
+
+            PlayerVitals vitals = player.GetComponent<PlayerVitals>();
+
+            if (vitals != null)
+            {
+                vitals.Kill();
+            }
+            else
+            {
+                player.SetStatus(PlayerStatus.Dead);
+            }
+
+            Debug.Log(player.name + " was still inside when the room was purged.");
+        }
+
+        playersInside.Clear();
+
+        DestroyLooseItemsInside();
+
+        ChangeState(RoomState.Closed);
+
+        // Closed already resets work when the state changes; make sure it also happens
+        // when the room was already Closed.
+        ResetAbnormalityWork();
+    }
+
+
+    private void DestroyLooseItemsInside()
+    {
+        AbnormalityEmployeeZone[] zones = GetComponentsInChildren<AbnormalityEmployeeZone>();
+
+        if (zones.Length == 0)
+        {
+            return;
+        }
+
+        foreach (HoldableItems item in FindObjectsOfType<HoldableItems>())
+        {
+            // Items in someone's hands leave with them.
+            if (item.GetComponentInParent<Player>() != null)
+            {
+                continue;
+            }
+
+            foreach (AbnormalityEmployeeZone zone in zones)
+            {
+                Collider area = zone.GetComponent<Collider>();
+
+                if (area != null && area.bounds.Contains(item.transform.position))
+                {
+                    Destroy(item.gameObject);
+
+                    break;
+                }
+            }
         }
     }
 
@@ -725,6 +815,34 @@ private void DistributeReward()
         player.ReceiveBoxes(
             boxesPerPlayer
         );
+    }
+
+
+    TryGiveGift();
+}
+
+
+// A finished session has a chance to give one player inside the abnormality's gift.
+private void TryGiveGift()
+{
+    if (assignedAbnormality == null ||
+        assignedAbnormality.gift == null ||
+        playersInside.Count == 0)
+    {
+        return;
+    }
+
+    if (Random.value >= assignedAbnormality.giftChance)
+    {
+        return;
+    }
+
+    Player lucky = playersInside[Random.Range(0, playersInside.Count)];
+    PlayerGifts gifts = lucky != null ? lucky.GetComponent<PlayerGifts>() : null;
+
+    if (gifts != null)
+    {
+        gifts.Equip(assignedAbnormality.gift);
     }
 }
 

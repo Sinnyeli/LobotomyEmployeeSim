@@ -40,8 +40,19 @@ public class AbnormalityData : ScriptableObject
     [Min(0)] public int counterDropOnNeutral = 0;
     [Min(0)] public int counterDropOnGood = 0;
 
+    [Tooltip("How much the counter drops when a player leaves before the progress bar is full.")]
+    [Min(0)] public int counterDropOnAbandon = 0;
+
     [Tooltip("Restore the counter to full when a new day begins.")]
     public bool resetCounterEachDay = true;
+
+    [Header("Gift")]
+    [Tooltip("Accessory this abnormality can give after a finished work session.")]
+    public GiftData gift;
+
+    [Range(0f, 1f)]
+    [Tooltip("Chance per finished session that one player inside receives the gift.")]
+    public float giftChance = 0.05f;
 
 
     // Returns how this abnormality reacts to a work type, or null if it has no entry for it.

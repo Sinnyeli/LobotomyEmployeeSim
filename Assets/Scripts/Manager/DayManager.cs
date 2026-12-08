@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 // Runs the day loop for one run of the facility.
 // PreDay  -> players prep, anyone can Begin Day.
 // Shift   -> work produces boxes; End Day unlocks once the quota is met.
+// Closing -> End Day was pressed: a short warning, then every containment room is purged.
 // RunOver -> after the last day, show results, then ResetRun() starts again at day 1.
 public class DayManager : MonoBehaviour
 {
@@ -11,6 +13,7 @@ public class DayManager : MonoBehaviour
     {
         PreDay,
         Shift,
+        Closing,
         RunOver
     }
 
@@ -22,6 +25,9 @@ public class DayManager : MonoBehaviour
     [Tooltip("Box quota for each day. The run length is the number of entries.")]
     [SerializeField] private int[] quotaPerDay = { 20, 28, 36, 46, 56 };
 
+    [Tooltip("Seconds between pressing End Day and the containment rooms being purged.")]
+    [SerializeField] private float closingDelay = 10f;
+
 
     [Header("State (read only)")]
     [SerializeField] private DayPhase currentPhase = DayPhase.PreDay;
@@ -31,7 +37,10 @@ public class DayManager : MonoBehaviour
 
 
     // Fired after the phase changes. Rooms, UI and research listen to these.
+    public event Action<int> OnDayPrepared;       // day number, fired when a day is ready to begin
     public event Action<int> OnDayBegan;          // day number
+    public event Action<float> OnDayClosing;      // seconds until the purge
+    public event Action OnFacilityPurge;          // containment rooms wipe everything but the abnormality
     public event Action<int, int> OnDayEnded;     // day number, excess boxes
     public event Action<int> OnRunFinished;       // final score
     public event Action OnRunReset;
@@ -48,6 +57,7 @@ public class DayManager : MonoBehaviour
     public int BoxesToday => boxesToday;
     public int RunScore => runScore;
     public bool IsShiftActive => currentPhase == DayPhase.Shift;
+    public float ClosingTimeLeft { get; private set; }
     public int CurrentQuota => GetQuota(currentDay);
     public bool IsQuotaMet => boxesToday >= CurrentQuota;
 
@@ -71,6 +81,13 @@ public class DayManager : MonoBehaviour
         }
 
         Instance = this;
+    }
+
+
+    private void Start()
+    {
+        // Other managers subscribe in their Awake or OnEnable, so day 1 is announced here.
+        OnDayPrepared?.Invoke(currentDay);
     }
 
 
@@ -127,8 +144,41 @@ public class DayManager : MonoBehaviour
             return false;
         }
 
+        StartCoroutine(CloseDay());
+
+        return true;
+    }
+
+
+    // Warn everyone, wait, purge the containment rooms, then finish the day.
+    private IEnumerator CloseDay()
+    {
+        currentPhase = DayPhase.Closing;
+        ClosingTimeLeft = closingDelay;
+
+        Debug.Log("Day ending. Leave the containment rooms within " + closingDelay + " seconds.");
+
+        OnDayClosing?.Invoke(closingDelay);
+
+        while (ClosingTimeLeft > 0f)
+        {
+            ClosingTimeLeft -= Time.deltaTime;
+
+            yield return null;
+        }
+
+        ClosingTimeLeft = 0f;
+
+        OnFacilityPurge?.Invoke();
+
+        FinishDay();
+    }
+
+
+    private void FinishDay()
+    {
         // Excess boxes go to the score and do not carry over.
-        int excess = boxesToday - CurrentQuota;
+        int excess = Mathf.Max(0, boxesToday - CurrentQuota);
 
         runScore += excess;
 
@@ -146,7 +196,7 @@ public class DayManager : MonoBehaviour
 
             OnRunFinished?.Invoke(runScore);
 
-            return true;
+            return;
         }
 
         currentDay++;
@@ -154,8 +204,7 @@ public class DayManager : MonoBehaviour
         currentPhase = DayPhase.PreDay;
 
         OnBoxesChanged?.Invoke(boxesToday, CurrentQuota);
-
-        return true;
+        OnDayPrepared?.Invoke(currentDay);
     }
 
 
@@ -172,6 +221,7 @@ public class DayManager : MonoBehaviour
 
         OnRunReset?.Invoke();
         OnBoxesChanged?.Invoke(boxesToday, CurrentQuota);
+        OnDayPrepared?.Invoke(currentDay);
     }
 
 
@@ -186,7 +236,7 @@ public class DayManager : MonoBehaviour
             return;
         }
 
-        if (currentPhase != DayPhase.Shift)
+        if (currentPhase != DayPhase.Shift && currentPhase != DayPhase.Closing)
         {
             Debug.LogWarning("Boxes produced outside a shift were ignored.");
 

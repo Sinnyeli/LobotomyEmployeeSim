@@ -28,6 +28,12 @@ public abstract class AbnormalityBehaviour : MonoBehaviour
     }
 
 
+    // When a player leaves before the progress bar is full (no boxes are given).
+    public virtual void OnWorkAbandoned(WorkType workType, int actionsTaken)
+    {
+    }
+
+
     // When the counter drops to 0.
     public virtual void OnCounterReachedZero()
     {

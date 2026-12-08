@@ -48,7 +48,7 @@ public class DayDebugHUD : MonoBehaviour
             return;
         }
 
-        GUILayout.BeginArea(new Rect(10, 10, 320, 140), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(10, 10, 360, 160), GUI.skin.box);
 
         GUILayout.Label("Day " + day.CurrentDay + " / " + day.TotalDays + "   (" + day.CurrentPhase + ")");
         GUILayout.Label("Boxes: " + day.BoxesToday + " / " + day.CurrentQuota + (day.IsQuotaMet ? "   QUOTA MET" : ""));
@@ -57,6 +57,11 @@ public class DayDebugHUD : MonoBehaviour
         if (ResearchManager.Instance != null)
         {
             GUILayout.Label("Generic RP: " + ResearchManager.Instance.GenericPoints);
+        }
+
+        if (day.CurrentPhase == DayManager.DayPhase.Closing)
+        {
+            GUILayout.Label("LEAVE THE CONTAINMENT ROOMS: purge in " + Mathf.CeilToInt(day.ClosingTimeLeft) + " s");
         }
 
         if (day.CurrentPhase == DayManager.DayPhase.RunOver)
