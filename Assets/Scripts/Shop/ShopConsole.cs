@@ -2,20 +2,21 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Console for the main and side hubs. Interact to open it.
-// Sells equipment for saved boxes. Weapons, armor and revives are prep time only;
-// toys and food can also be bought during a shift.
+// Revive: brings back dead employees with saved boxes, prep time only.
+// Locker: the user's personal locker, the same one from every hub.
+// Food is sold separately by VendingMachine.
 public class ShopConsole : MonoBehaviour, IInteractable
 {
-    [SerializeField] private ShopItem[] catalog;
-
-    [Tooltip("Where bought items appear and revived employees stand.")]
+    [Tooltip("Where revived employees stand.")]
     [SerializeField] private Transform spawnPoint;
 
     [SerializeField] private int reviveCost = 10;
 
 
     private bool open;
-    private ShopCategory tab = ShopCategory.Weapon;
+    private enum Tab { Revive, Locker }
+
+    private Tab tab = Tab.Revive;
     private string message = "";
     private Vector2 scroll;
 
@@ -41,48 +42,6 @@ public class ShopConsole : MonoBehaviour, IInteractable
     // --------------------------------------------------
     // ACTIONS
     // --------------------------------------------------
-
-    public bool TryBuy(ShopItem item)
-    {
-        DayManager days = DayManager.Instance;
-
-        if (item == null || days == null)
-        {
-            return false;
-        }
-
-        bool canBuyNow = days.IsPrepTime || (!item.PrepOnly && days.IsShiftActive);
-
-        if (!canBuyNow)
-        {
-            message = item.PrepOnly
-                ? item.displayName + " can only be bought during prep time."
-                : "The shop is closed right now.";
-            return false;
-        }
-
-        if (!item.IsUnlocked())
-        {
-            message = item.displayName + " needs more research first.";
-            return false;
-        }
-
-        if (!days.TrySpendSavedBoxes(item.cost))
-        {
-            message = "Not enough saved boxes for " + item.displayName + ".";
-            return false;
-        }
-
-        if (item.prefab != null)
-        {
-            Instantiate(item.prefab, SpawnPosition, Quaternion.identity);
-        }
-
-        message = "Bought " + item.displayName + ".";
-
-        return true;
-    }
-
 
     public bool TryRevive(PlayerVitals target)
     {
@@ -148,66 +107,27 @@ public class ShopConsole : MonoBehaviour, IInteractable
         GUILayout.Label("Console   ·   Saved boxes: " + (days != null ? days.SavedBoxes : 0));
 
         GUILayout.BeginHorizontal();
-        foreach (ShopCategory c in System.Enum.GetValues(typeof(ShopCategory)))
+        foreach (Tab t in System.Enum.GetValues(typeof(Tab)))
         {
-            if (GUILayout.Toggle(tab == c, c.ToString(), GUI.skin.button))
+            if (GUILayout.Toggle(tab == t, t.ToString(), GUI.skin.button))
             {
-                tab = c;
+                tab = t;
             }
         }
         GUILayout.EndHorizontal();
 
-        scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(220f));
+        scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(270f));
 
-        if (catalog != null)
+        if (tab == Tab.Revive)
         {
-            foreach (ShopItem item in catalog)
-            {
-                if (item == null || item.category != tab)
-                {
-                    continue;
-                }
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(item.displayName + (item.IsUnlocked() ? "" : "  (locked)"), GUILayout.Width(260f));
-
-                GUI.enabled = item.IsUnlocked();
-                if (GUILayout.Button("Buy  " + item.cost))
-                {
-                    TryBuy(item);
-                }
-                GUI.enabled = true;
-
-                GUILayout.EndHorizontal();
-            }
+            DrawRevive();
+        }
+        else
+        {
+            DrawLocker();
         }
 
         GUILayout.EndScrollView();
-
-        GUILayout.Label("Revive (" + reviveCost + " boxes, prep time only)");
-
-        List<PlayerVitals> dead = new List<PlayerVitals>();
-
-        foreach (PlayerVitals vitals in FindObjectsOfType<PlayerVitals>())
-        {
-            if (vitals.IsDead)
-            {
-                dead.Add(vitals);
-            }
-        }
-
-        if (dead.Count == 0)
-        {
-            GUILayout.Label("  Everyone is alive.");
-        }
-
-        foreach (PlayerVitals vitals in dead)
-        {
-            if (GUILayout.Button("Revive " + vitals.name))
-            {
-                TryRevive(vitals);
-            }
-        }
 
         GUILayout.Label(message);
 
@@ -217,6 +137,122 @@ public class ShopConsole : MonoBehaviour, IInteractable
         }
 
         GUILayout.EndArea();
+    }
+
+
+    private void DrawRevive()
+    {
+        GUILayout.Label("Revive costs " + reviveCost + " saved boxes, prep time only.");
+
+        bool anyone = false;
+
+        foreach (PlayerVitals vitals in FindObjectsOfType<PlayerVitals>())
+        {
+            if (!vitals.IsDead)
+            {
+                continue;
+            }
+
+            anyone = true;
+
+            if (GUILayout.Button("Revive " + vitals.name))
+            {
+                TryRevive(vitals);
+            }
+        }
+
+        if (!anyone)
+        {
+            GUILayout.Label("Everyone is alive.");
+        }
+    }
+
+
+    // The locker of the player using this console (the nearest one).
+    private void DrawLocker()
+    {
+        Player user = FindUser();
+        PlayerLocker locker = user != null ? user.GetComponent<PlayerLocker>() : null;
+        PlayerHands hands = user != null ? user.GetComponent<PlayerHands>() : null;
+
+        if (locker == null || hands == null)
+        {
+            GUILayout.Label("No locker found for this player.");
+            return;
+        }
+
+        GUILayout.Label(user.name + "'s locker  (" + locker.Stored.Count + "/" + locker.Capacity + ")");
+
+        foreach (HandType hand in new[] { HandType.Left, HandType.Right })
+        {
+            HoldableItems held = hands.GetItem(hand);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(hand + " hand: " + (held != null ? held.name : "empty"), GUILayout.Width(260f));
+
+            GUI.enabled = held != null && !locker.IsFull;
+            if (GUILayout.Button("Put in"))
+            {
+                message = locker.Store(hands, hand) ? "Stored " + held.name + "." : "Could not store that.";
+            }
+            GUI.enabled = true;
+
+            GUILayout.EndHorizontal();
+        }
+
+        GUILayout.Space(6f);
+
+        if (locker.Stored.Count == 0)
+        {
+            GUILayout.Label("The locker is empty.");
+        }
+
+        foreach (HoldableItems item in new List<HoldableItems>(locker.Stored))
+        {
+            if (item == null)
+            {
+                continue;
+            }
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(item.name, GUILayout.Width(200f));
+
+            GUI.enabled = hands.GetItem(HandType.Left) == null;
+            if (GUILayout.Button("Take (L)"))
+            {
+                locker.Take(hands, HandType.Left, item);
+            }
+
+            GUI.enabled = hands.GetItem(HandType.Right) == null;
+            if (GUILayout.Button("Take (R)"))
+            {
+                locker.Take(hands, HandType.Right, item);
+            }
+
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+        }
+    }
+
+
+    // Single-player for now: the living player closest to this console.
+    private Player FindUser()
+    {
+        Player best = null;
+        float bestDistance = float.MaxValue;
+
+        foreach (Player player in FindObjectsOfType<Player>())
+        {
+            float d = Vector3.Distance(player.transform.position, transform.position);
+
+            if (d < bestDistance)
+            {
+                best = player;
+                bestDistance = d;
+            }
+        }
+
+        return best;
     }
 
 

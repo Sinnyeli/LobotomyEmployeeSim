@@ -59,7 +59,7 @@ MAT = {k: guid_of(A("Material", f"M_{k}.mat")) for k in ["FloorGray", "WallCream
 SCRIPT = {k: guid_of(A("Scripts", p)) for k, p in {
     "WorkResolver": "WorkType/WorkResolver.cs", "DayManager": "Manager/DayManager.cs",
     "ResearchManager": "Manager/ResearchManager.cs", "DayDebugHUD": "Manager/DayDebugHUD.cs",
-    "ShopConsole": "Shop/ShopConsole.cs"}.items()}
+    "ShopConsole": "Shop/ShopConsole.cs", "VendingMachine": "Shop/VendingMachine.cs"}.items()}
 PLAYER = guid_of(A("Prefabs", "Player.prefab"))
 
 out, nid = [], [1000]
@@ -141,7 +141,12 @@ for r in rooms:
         console = Node("Console", (0, 0, r["d"] / 2 - 1.5), parent=rn)
         spawn = Node("Spawn Point", (0, 0.5, -1.5), parent=console)
         body = cube("Body", console, (0, 0.6, 0), (1.2, 1.2, 0.6), MAT["Teal"])
-        script(body, "ShopConsole", "  catalog: []\n  spawnPoint: {fileID: %d}\n  reviveCost: 10\n" % spawn.tr)
+        script(body, "ShopConsole", "  spawnPoint: {fileID: %d}\n  reviveCost: 10\n" % spawn.tr)
+        # Food vending machine in the south-east corner, facing north into the room.
+        vend = Node("Vending Machine", (r["w"] / 2 - 1.5, 0, -r["d"] / 2 + 1), parent=rn)
+        drop = Node("Dispense Point", (0, 0.4, 1.0), parent=vend)
+        vbody = cube("Body", vend, (0, 1, 0), (1, 2, 0.8), MAT["WallCream"])
+        script(vbody, "VendingMachine", "  catalog: []\n  dispensePoint: {fileID: %d}\n" % drop.tr)
 for f, o, l, s, e in runs:
     _, wn = floors[f]
     length, mid = e - s + T, (s + e) / 2
