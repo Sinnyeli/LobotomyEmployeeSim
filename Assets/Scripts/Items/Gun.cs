@@ -35,7 +35,7 @@ public class Gun : HoldableItems
         currentAmmo--;
 
         nextFireTime =
-            Time.time + fireRate;
+            Time.time + ScaleCooldown(fireRate);
     }
 
     private void Fire()

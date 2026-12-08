@@ -5,7 +5,8 @@ public class WorkResolver : MonoBehaviour
     // Tool -> Action -> Work Resolver -> Abnormality Controller
     public void ResolveWork(
         WorkAction workAction,
-        AbnormalityController abnormality)
+        AbnormalityController abnormality,
+        PlayerStats worker = null)
     {
         if (workAction == null || abnormality == null)
         {
@@ -50,7 +51,7 @@ public class WorkResolver : MonoBehaviour
 
         if (main != null)
         {
-            abnormality.ReceiveWork(main);
+            abnormality.ReceiveWork(main, worker);
         }
     }
 }

@@ -129,7 +129,8 @@ public class WorkRaycast : MonoBehaviour
 
         workResolver.ResolveWork(
             workAction,
-            abnormality
+            abnormality,
+            GetComponentInParent<PlayerStats>()
         );
 
 

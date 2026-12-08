@@ -15,6 +15,7 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
     private Player player;
     private PlayerGifts gifts;
+    private PlayerStats stats;
 
 
     public event Action<float, float> OnHealthChanged; // current, max
@@ -26,8 +27,8 @@ public class PlayerVitals : MonoBehaviour, IDamageable
 
     public float Health => health;
     public float Sanity => sanity;
-    public float MaxHealth => baseMaxHealth + Bonus(GiftStat.MaxHealth);
-    public float MaxSanity => baseMaxSanity + Bonus(GiftStat.MaxSanity);
+    public float MaxHealth => baseMaxHealth + Bonus(GiftStat.MaxHealth) + (stats != null ? stats.BonusMaxHealth : 0f);
+    public float MaxSanity => baseMaxSanity + Bonus(GiftStat.MaxSanity) + (stats != null ? stats.BonusMaxSanity : 0f);
     public bool IsDead => health <= 0f;
     public bool IsPanicking => sanity <= 0f && !IsDead;
 
@@ -36,6 +37,13 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     {
         player = GetComponent<Player>();
         gifts = GetComponent<PlayerGifts>();
+        stats = GetComponent<PlayerStats>();
+
+        // Every employee has stats; add them if the prefab does not have them yet.
+        if (stats == null)
+        {
+            stats = gameObject.AddComponent<PlayerStats>();
+        }
 
         RestoreAll();
     }
@@ -135,8 +143,9 @@ public class PlayerVitals : MonoBehaviour, IDamageable
     private float Resist(float amount, GiftStat resist)
     {
         float armorMultiplier = armor != null ? armor.GetMultiplier(resist) : 1f;
+        float fortitudeMultiplier = stats != null ? stats.DamageTakenMultiplier : 1f;
 
-        return amount * armorMultiplier * Mathf.Clamp01(1f - Bonus(resist) / 100f);
+        return amount * armorMultiplier * fortitudeMultiplier * Mathf.Clamp01(1f - Bonus(resist) / 100f);
     }
 
 

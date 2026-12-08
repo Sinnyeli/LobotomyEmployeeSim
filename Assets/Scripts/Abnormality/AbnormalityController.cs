@@ -5,8 +5,8 @@ using UnityEngine;
 //
 // Each action (one use of a tool or bare hand) rolls a reaction for its work type:
 //   Success -> 1 box, Neutral -> 50/50 for a box, Failure -> nothing.
-// Each action fills the progress bar by one step. When it is full (Data.actionsRequired),
-// the session is rated by boxes / actions: 66%+ Good, 33%-66% Neutral, 33% or lower Bad.
+// Each action fills the progress bar by one step (a Success can fill two, from the worker's
+// Temperance). When it is full (Data.actionsRequired), the session is rated by boxes / actions: 66%+ Good, 33%-66% Neutral, 33% or lower Bad.
 // The rating may lower the abnormality's counter; at 0, its AbnormalityBehaviours react.
 public class AbnormalityController : MonoBehaviour
 {
@@ -17,6 +17,7 @@ public class AbnormalityController : MonoBehaviour
     [Header("Session (read only)")]
     [SerializeField] private WorkType sessionWorkType = WorkType.None;
     [SerializeField] private int actionsTaken;
+    [SerializeField] private int progressSteps;
     [SerializeField] private int boxesGained;
     [SerializeField] private bool workCompleted;
     [SerializeField] private WorkRating lastRating = WorkRating.Neutral;
@@ -51,7 +52,8 @@ public class AbnormalityController : MonoBehaviour
     public int ActionsTaken => actionsTaken;
     public int ActionsRequired => Data != null ? Mathf.Max(1, Data.actionsRequired) : 1;
     public int BoxesGained => boxesGained;
-    public float Progress => Mathf.Clamp01((float)actionsTaken / ActionsRequired);
+    public int ProgressSteps => progressSteps;
+    public float Progress => Mathf.Clamp01((float)progressSteps / ActionsRequired);
     public WorkRating LastRating => lastRating;
     public int Counter => counter;
     public bool HasCounter => Data != null && Data.maxCounter > 0;
@@ -102,18 +104,20 @@ public class AbnormalityController : MonoBehaviour
     // --------------------------------------------------
 
     // Called by WorkResolver. One call is one action.
-    public void ReceiveWork(WorkContribution contribution)
+    public void ReceiveWork(WorkContribution contribution, PlayerStats worker = null)
     {
         if (contribution == null)
         {
             return;
         }
 
-        PerformAction(contribution.workType);
+        PerformAction(contribution.workType, worker);
     }
 
 
-    public void PerformAction(WorkType workType)
+    // worker is the player taking the action: they gain stat XP, and their Temperance
+    // may let a Success fill two steps. Null (tests) means one step and no XP.
+    public void PerformAction(WorkType workType, PlayerStats worker = null)
     {
         if (workCompleted || workType == WorkType.None)
         {
@@ -150,6 +154,22 @@ public class AbnormalityController : MonoBehaviour
 
         actionsTaken++;
 
+        int steps = 1;
+
+        if (reaction == WorkReaction.Success &&
+            worker != null &&
+            UnityEngine.Random.value < worker.DoubleProgressChance)
+        {
+            steps = 2;
+        }
+
+        progressSteps = Mathf.Min(progressSteps + steps, ActionsRequired);
+
+        if (worker != null)
+        {
+            worker.RecordAction(workType, reaction);
+        }
+
         if (gotBox)
         {
             boxesGained++;
@@ -157,7 +177,8 @@ public class AbnormalityController : MonoBehaviour
 
         Debug.Log(
             Data.abnormalityName + " " + workType + " action " +
-            actionsTaken + "/" + ActionsRequired + ": " + reaction +
+            progressSteps + "/" + ActionsRequired + ": " + reaction +
+            (steps > 1 ? " (Temperance: double step)" : "") +
             (gotBox ? " (+1 box)" : "") + ". Boxes: " + boxesGained
         );
 
@@ -168,7 +189,7 @@ public class AbnormalityController : MonoBehaviour
             behaviour.OnActionResolved(workType, reaction, gotBox);
         }
 
-        if (actionsTaken >= ActionsRequired)
+        if (progressSteps >= ActionsRequired)
         {
             CompleteWork();
         }
@@ -266,6 +287,7 @@ public class AbnormalityController : MonoBehaviour
 
         sessionWorkType = WorkType.None;
         actionsTaken = 0;
+        progressSteps = 0;
         boxesGained = 0;
         workCompleted = false;
 

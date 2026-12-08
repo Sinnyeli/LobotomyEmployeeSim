@@ -53,7 +53,7 @@ public class AbnormalityWorkDebugBar : MonoBehaviour
             ? "Done: " + controller.LastRating
             : controller.SessionWorkType == WorkType.None ? "Idle" : controller.SessionWorkType.ToString();
 
-        GUI.Label(new Rect(x + 6, y + 18, width, 20f), controller.ActionsTaken + "/" + controller.ActionsRequired + "  boxes " + controller.BoxesGained);
+        GUI.Label(new Rect(x + 6, y + 18, width, 20f), controller.ProgressSteps + "/" + controller.ActionsRequired + "  boxes " + controller.BoxesGained);
         GUI.Label(new Rect(x + 6, y + 34, width, 20f), status + "  " + lastReaction);
 
         if (controller.HasCounter)

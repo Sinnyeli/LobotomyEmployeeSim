@@ -17,8 +17,25 @@ public class HoldableItems: MonoBehaviour, IUsable
 
 
     // Damage this item deals to a target. fromAlly matters for the mental types.
+    // The holder's Fortitude raises it.
     public DamageInfo MakeDamage(bool targetIsAlly)
     {
-        return new DamageInfo(damageType, damageAmount, targetIsAlly, gameObject);
+        PlayerStats stats = HolderStats;
+        float amount = damageAmount * (stats != null ? stats.DamageDealtMultiplier : 1f);
+
+        return new DamageInfo(damageType, amount, targetIsAlly, gameObject);
+    }
+
+
+    // Stats of the player holding this item, or null when it is on the ground.
+    protected PlayerStats HolderStats => GetComponentInParent<PlayerStats>();
+
+
+    // Cooldown between uses, shortened by the holder's Justice.
+    protected float ScaleCooldown(float seconds)
+    {
+        PlayerStats stats = HolderStats;
+
+        return stats != null ? seconds / stats.AttackSpeedMultiplier : seconds;
     }
 }

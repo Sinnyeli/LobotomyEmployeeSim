@@ -60,7 +60,8 @@ public class AbnormalityTool : MonoBehaviour, IInteractable
 
         resolver.ResolveWork(
             workAction,
-            abnormality
+            abnormality,
+            GetComponentInParent<PlayerStats>()
         );
     }
 }
