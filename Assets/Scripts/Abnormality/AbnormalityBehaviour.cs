@@ -34,6 +34,13 @@ public abstract class AbnormalityBehaviour : MonoBehaviour
     }
 
 
+    // When a finished session's boxes reach the quota, as the workers leave the cell.
+    // quotaJustMet is true when these boxes are the ones that filled today's quota.
+    public virtual void OnBoxesDelivered(int boxes, bool quotaJustMet)
+    {
+    }
+
+
     // When the counter drops to 0.
     public virtual void OnCounterReachedZero()
     {

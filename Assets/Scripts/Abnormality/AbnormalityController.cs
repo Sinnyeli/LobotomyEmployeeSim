@@ -146,7 +146,7 @@ public class AbnormalityController : MonoBehaviour
             return;
         }
 
-        WorkReaction reaction = RollReaction(workType);
+        WorkReaction reaction = RollReaction(workType, worker);
 
         bool gotBox =
             reaction == WorkReaction.Success ||
@@ -196,12 +196,15 @@ public class AbnormalityController : MonoBehaviour
     }
 
 
-    private WorkReaction RollReaction(WorkType workType)
+    // Odds can depend on the worker's level in the stat this work type trains (level 1 without a worker).
+    private WorkReaction RollReaction(WorkType workType, PlayerStats worker)
     {
         AbnormalityWorkResponse response = Data.GetResponse(workType);
 
-        float success = response != null ? response.successChance : 0.5f;
-        float neutral = response != null ? response.neutralChance : 0.3f;
+        int level = worker != null ? worker.GetLevel(worker.GetTrainedStat(workType)) : PlayerStats.MinLevel;
+
+        float success = response != null ? response.GetSuccessChance(level) : 0.5f;
+        float neutral = response != null ? response.GetNeutralChance(level) : 0.3f;
 
         float roll = UnityEngine.Random.value;
 
@@ -292,6 +295,16 @@ public class AbnormalityController : MonoBehaviour
         workCompleted = false;
 
         Debug.Log("Work session reset.");
+    }
+
+
+    // Called by the room once a finished session's boxes are counted toward the quota.
+    public void NotifyBoxesDelivered(int boxes, bool quotaJustMet)
+    {
+        foreach (AbnormalityBehaviour behaviour in behaviours)
+        {
+            behaviour.OnBoxesDelivered(boxes, quotaJustMet);
+        }
     }
 
 

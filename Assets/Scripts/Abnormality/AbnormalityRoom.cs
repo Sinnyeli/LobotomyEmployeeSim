@@ -49,6 +49,9 @@ public class AbnormalityRoom : MonoBehaviour
     }
 
 
+    public IReadOnlyList<Player> PlayersInside => playersInside;
+
+
     public AbnormalityData AssignedAbnormality
     {
         get
@@ -777,10 +780,18 @@ private void DistributeReward()
 
 
     // Count the boxes toward today's quota and research on this abnormality.
+    bool quotaJustMet = false;
+
     if (DayManager.Instance != null)
     {
+        bool wasMet = DayManager.Instance.IsQuotaMet;
+
         DayManager.Instance.AddBoxes(totalBoxes);
+
+        quotaJustMet = !wasMet && DayManager.Instance.IsQuotaMet;
     }
+
+    controller.NotifyBoxesDelivered(totalBoxes, quotaJustMet);
 
     if (ResearchManager.Instance != null)
     {
