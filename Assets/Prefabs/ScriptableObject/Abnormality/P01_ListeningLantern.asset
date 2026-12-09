@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3433ec53e794e3a6bec134bbfd2e344, type: 3}
+  m_Name: P01_ListeningLantern
+  m_EditorClassIdentifier: 
+  abnormalityName: The Listening Lantern
+  description: A hanging lantern whose flame leans toward whoever speaks to it. Employees confide in it quietly, and leave calmer than they came in.
+  abnormalityCode: P-01
+  abnormalityPrefab: {fileID: 0}
+  workResponses:
+  - workType: 1
+    successByLevel:
+    - 0.5
+    - 0.4
+    - 0.3
+    - 0.3
+    - 0.3
+    neutralShareOfRest: 0.5
+    successChance: 0.5
+    neutralChance: 0.3
+    multiplier: 1
+  - workType: 2
+    successByLevel:
+    - 0.7
+    - 0.7
+    - 0.5
+    - 0.5
+    - 0.5
+    neutralShareOfRest: 0.5
+    successChance: 0.5
+    neutralChance: 0.3
+    multiplier: 1
+  - workType: 3
+    successByLevel:
+    - 0.7
+    - 0.7
+    - 0.7
+    - 0.7
+    - 0.7
+    neutralShareOfRest: 0.5
+    successChance: 0.5
+    neutralChance: 0.3
+    multiplier: 1
+  - workType: 4
+    successByLevel:
+    - 0.5
+    - 0.4
+    - 0.3
+    - 0.3
+    - 0.3
+    neutralShareOfRest: 0.5
+    successChance: 0.5
+    neutralChance: 0.3
+    multiplier: 1
+  actionsRequired: 6
+  baseRewardBoxes: 4
+  maxCounter: 0
+  counterDropOnBad: 0
+  counterDropOnNeutral: 0
+  counterDropOnGood: 0
+  counterDropOnAbandon: 0
+  resetCounterEachDay: 1
+  gift: {fileID: 0}
+  giftChance: 0

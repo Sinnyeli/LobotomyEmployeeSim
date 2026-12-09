@@ -131,6 +131,16 @@ public class AbnormalityController : MonoBehaviour
             return;
         }
 
+        // In a containment unit, work only counts once the abnormality door is open (Extraction).
+        AbnormalityRoom room = GetComponentInParent<AbnormalityRoom>();
+
+        if (room != null && room.CurrentState != AbnormalityRoom.RoomState.Extraction)
+        {
+            Debug.Log("Work refused: open the abnormality door first (room is " + room.CurrentState + ").");
+
+            return;
+        }
+
         // A session sticks to the work type of its first action.
         if (sessionWorkType == WorkType.None)
         {

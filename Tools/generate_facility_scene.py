@@ -13,7 +13,7 @@ guid_of = lambda path: re.search(r"guid: (\w+)", open(path + ".meta").read()).gr
 src = open(A("Scripts", "Facility", "FacilityLayout.cs")).read()
 rooms = [dict(name=n, floor=int(f), kind=k, x=int(x), z=int(z), w=int(w), d=int(d))
          for n, f, k, x, z, w, d in re.findall(
-             r'new Room\("([^"]+)", (\d+), RoomKind\.(\w+), (-?\d+), (-?\d+), (\d+), (\d+)\)', src)]
+             r'new Room\("([^"]+)", (\d+), RoomKind\.(\w+), (-?\d+), (-?\d+), (\d+), (\d+)(?:, "[^"]*")?\)', src)]
 conns = re.findall(r'new Connection\("([^"]+)", "([^"]+)", (\d+)\)', src)
 WALL_H = float(re.search(r"wallHeight = ([\d.]+)f", src).group(1))
 SPACING = float(re.search(r"floorSpacing = ([\d.]+)f", src).group(1))
@@ -59,7 +59,15 @@ MAT = {k: guid_of(A("Material", f"M_{k}.mat")) for k in ["FloorGray", "WallCream
 SCRIPT = {k: guid_of(A("Scripts", p)) for k, p in {
     "WorkResolver": "WorkType/WorkResolver.cs", "DayManager": "Manager/DayManager.cs",
     "ResearchManager": "Manager/ResearchManager.cs", "DayDebugHUD": "Manager/DayDebugHUD.cs",
-    "ShopConsole": "Shop/ShopConsole.cs", "VendingMachine": "Shop/VendingMachine.cs"}.items()}
+    "ShopConsole": "Shop/ShopConsole.cs", "VendingMachine": "Shop/VendingMachine.cs",
+    "AbnormalityRoom": "Abnormality/AbnormalityRoom.cs", "DoorController": "Environment/DoorController.cs",
+    "AbnormalityEmployeeZone": "Abnormality/AbnormalityEmployeeZone.cs",
+    "AbnormalityOuterDoorButton": "Abnormality/AbnormalityOuterDoorButton.cs",
+    "AbnormalityinnerDoorButton": "Abnormality/AbnormalityinnerDoorButton.cs",
+    "FacilityManager": "Manager/FacilityManager.cs", "AbnormalitySchedule": "Manager/AbnormalitySchedule.cs"}.items()}
+# Day each prototype abnormality arrives, in cell order (Cell 1..4). None = not designed yet.
+ARRIVALS = [(1, "P01_ListeningLantern"), (2, None), (3, None), (4, None)]
+ABN_DATA = lambda f: guid_of(A("Prefabs", "ScriptableObject", "Abnormality", f + ".asset"))
 PLAYER = guid_of(A("Prefabs", "Player.prefab"))
 
 out, nid = [], [1000]
@@ -73,13 +81,13 @@ HDR = "  m_ObjectHideFlags: 0\n  m_CorrespondingSourceObject: {fileID: 0}\n  m_P
 class Node:
     def __init__(self, name, pos=(0, 0, 0), scale=(1, 1, 1), parent=None, static=False):
         self.go, self.tr, self.name, self.pos, self.scale = new_id(), new_id(), name, pos, scale
-        self.parent, self.children, self.comps, self.static = parent, [], [], static
+        self.parent, self.children, self.comps, self.static, self.layer = parent, [], [], static, 0
         if parent:
             parent.children.append(self)
     def emit(self):
         comps = "".join("  - component: {fileID: %d}\n" % c for c in [self.tr] + [c for c, _ in self.comps])
         out.append(f"--- !u!1 &{self.go}\nGameObject:\n{HDR}  serializedVersion: 6\n  m_Component:\n{comps}"
-                   f"  m_Layer: 0\n  m_Name: {self.name}\n  m_TagString: Untagged\n  m_Icon: {{fileID: 0}}\n"
+                   f"  m_Layer: {self.layer}\n  m_Name: {self.name}\n  m_TagString: Untagged\n  m_Icon: {{fileID: 0}}\n"
                    f"  m_NavMeshLayer: 0\n  m_StaticEditorFlags: {4294967295 if self.static else 0}\n  m_IsActive: 1\n")
         kids = "".join("  - {fileID: %d}\n" % c.tr for c in self.children) or None
         out.append(f"--- !u!4 &{self.tr}\nTransform:\n{HDR}  m_GameObject: {{fileID: {self.go}}}\n  serializedVersion: 2\n"
@@ -113,12 +121,60 @@ def cube(name, parent, pos, scale, mat):
                     "  serializedVersion: 3\n  m_Size: {x: 1, y: 1, z: 1}\n  m_Center: {x: 0, y: 0, z: 0}\n"))
     return n
 
+def trigger(name, parent, pos, size):
+    n = Node(name, pos, parent=parent)
+    n.layer = 2  # Ignore Raycast, so it never blocks button presses or work
+    n.comps.append((new_id(), f"--- !u!65 &$ID\nBoxCollider:\n{HDR}  m_GameObject: {{fileID: $GO}}\n  m_Material: {{fileID: 0}}\n"
+                    "  m_IncludeLayers:\n    serializedVersion: 2\n    m_Bits: 0\n  m_ExcludeLayers:\n    serializedVersion: 2\n"
+                    "    m_Bits: 0\n  m_LayerOverridePriority: 0\n  m_IsTrigger: 1\n  m_ProvidesContacts: 0\n  m_Enabled: 1\n"
+                    f"  serializedVersion: 3\n  m_Size: {vec(*size)}\n  m_Center: {{x: 0, y: 0, z: 0}}\n"))
+    return n
+
 def script(node, name, fields=""):
     cid = new_id()
     node.comps.append((cid, f"--- !u!114 &$ID\nMonoBehaviour:\n{HDR}  m_GameObject: {{fileID: $GO}}\n  m_Enabled: 1\n"
                        f"  m_EditorHideFlags: 0\n  m_Script: {{fileID: 11500000, guid: {SCRIPT[name]}, type: 3}}\n"
                        "  m_Name: \n  m_EditorClassIdentifier: \n" + fields))
     return cid
+
+# ---------------- containment units ----------------
+# Every cell opens south onto its hall. Inside: a 2 m deep review room (between the outer
+# door and the inner wall), then the abnormality's chamber. Doors slide sideways into the walls.
+cells = []  # (cell node, AbnormalityRoom component id)
+REVIEW_DEPTH = 2
+
+def door(name, parent, z, mat):
+    holder = Node(name, (0, 0, z), parent=parent)
+    panel = cube("Panel", holder, (0, WALL_H / 2, 0), (2, WALL_H, T * 0.6), mat)
+    cid = script(holder, "DoorController",
+                 "  doorParts:\n  - doorObject: {fileID: %d}\n    openAxis: 0\n    openDistance: 2\n    openSpeed: 3\n" % panel.tr)
+    return cid
+
+def button(name, parent, pos, kind, fields):
+    b = cube(name, parent, pos, (0.3, 0.3, 0.15), MAT["Teal"])
+    script(b, kind, fields)
+
+def build_containment_unit(r, rn):
+    w, d = r["w"], r["d"]
+    south, inner_z = -d / 2, -d / 2 + REVIEW_DEPTH
+    spawn = Node("Abnormality Spawn", (0, 0, (inner_z + d / 2) / 2), parent=rn)
+    unit = Node("Containment Unit", parent=rn)
+    # Inner wall with a 2 m opening for the abnormality door.
+    side = (w - 2) / 2
+    for sx in (-1, 1):
+        cube("Inner Wall", unit, (sx * (1 + side / 2), WALL_H / 2, inner_z), (side, WALL_H, T), MAT["WallCream"])
+    outer = door("Outer Door", unit, south, MAT["Teal"])
+    inner = door("Abnormality Door", unit, inner_z, MAT["Teal"])
+    room = script(rn, "AbnormalityRoom",
+                  "  abnormalitySpawnPoint: {fileID: %d}\n  outerDoor: {fileID: %d}\n  abnormalityDoor: {fileID: %d}\n"
+                  "  currentState: 0\n  playersInside: []\n" % (spawn.tr, outer, inner))
+    zone = trigger("Employee Zone", unit, (0, WALL_H / 2, 0), (w - 0.4, WALL_H, d - 0.4))
+    script(zone, "AbnormalityEmployeeZone", "  room: {fileID: %d}\n" % room)
+    ref = "  room: {fileID: %d}\n" % room
+    button("Entrance Button", unit, (1.6, 1.3, south - 0.2), "AbnormalityOuterDoorButton", ref + "  buttonType: 0\n")
+    button("Exit Button", unit, (1.6, 1.3, south + 0.2), "AbnormalityOuterDoorButton", ref + "  buttonType: 1\n")
+    button("Extraction Button", unit, (1.6, 1.3, inner_z - 0.2), "AbnormalityinnerDoorButton", ref)
+    cells.append((r["name"], room))
 
 # ---------------- facility ----------------
 facility = Node("Facility Greybox")
@@ -135,7 +191,7 @@ for r in rooms:
         continue
     cube("Floor", rn, (0, -0.1, 0), (r["w"], 0.2, r["d"]), MAT["Teal"] if r["kind"] == "ContainmentCell" else MAT["FloorGray"])
     if r["kind"] == "ContainmentCell":
-        Node("Abnormality Spawn", parent=rn)
+        build_containment_unit(r, rn)
     if r["kind"] == "Hub":
         # Shop console against the hub's north side, facing south into the room.
         console = Node("Console", (0, 0, r["d"] / 2 - 1.5), parent=rn)
@@ -160,6 +216,14 @@ managers = Node("Managers")
 resolver = script(managers, "WorkResolver")
 for k in ["DayManager", "ResearchManager", "DayDebugHUD"]:
     script(managers, k)
+cells.sort()
+fm = script(managers, "FacilityManager", "  rooms:\n" + "".join(
+    "  - room: {fileID: %d}\n    isAvailable: 1\n    assignedAbnormality: {fileID: 0}\n" % c for _, c in cells))
+arrivals = "".join(
+    "  - day: %d\n    roomIndex: %d\n    abnormality: %s\n" % (
+        day, i, "{fileID: 11400000, guid: %s, type: 2}" % ABN_DATA(f) if f else "{fileID: 0}")
+    for i, (day, f) in enumerate(ARRIVALS))
+script(managers, "AbnormalitySchedule", "  facilityManager: {fileID: %d}\n  arrivals:\n%s" % (fm, arrivals))
 
 # ---------------- light (as in SampleScene) ----------------
 sample = open(A("Scenes", "SampleScene.unity")).read()
