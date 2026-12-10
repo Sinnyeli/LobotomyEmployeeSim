@@ -4,7 +4,8 @@ using UnityEditor;
 using UnityEngine;
 
 // Creates (or updates) the prototype's abnormalities: one AbnormalityData asset and one
-// greybox prefab each, with their behaviour scripts attached.
+// placeholder prefab each (a coloured sphere with its name floating above it), with its
+// behaviour scripts attached. Swap in real models later by replacing abnormalityPrefab.
 // Run Tools > Abnormalities > Build Prototype Abnormalities after changing anything here.
 // Values written here overwrite the assets, so tune numbers in this file, not in the inspector.
 public static class PrototypeAbnormalityBuilder
@@ -12,6 +13,8 @@ public static class PrototypeAbnormalityBuilder
     private const string DataFolder = "Assets/Prefabs/ScriptableObject/Abnormality";
     private const string PrefabFolder = "Assets/Prefabs/Abnormality";
     private const string AbnormalityLayer = "Abnormality";
+    private const float SphereSize = 1.2f;
+    private const float SphereHeight = 1.2f;
 
 
     private class Definition
@@ -28,7 +31,7 @@ public static class PrototypeAbnormalityBuilder
         public int counterDropOnAbandon;
         public Dictionary<WorkType, float[]> successByLevel = new Dictionary<WorkType, float[]>();
         public Type[] behaviours = new Type[0];
-        public Action<GameObject> buildVisual;
+        public Color color = Color.white;
     }
 
 
@@ -58,12 +61,7 @@ public static class PrototypeAbnormalityBuilder
                 { WorkType.Repression, new[] { 0.5f, 0.4f, 0.3f, 0.3f, 0.3f } }
             },
             behaviours = new[] { typeof(SanityHealBehaviour) },
-            buildVisual = root =>
-            {
-                Part(root, PrimitiveType.Cylinder, "Chain", new Vector3(0f, 2.6f, 0f), new Vector3(0.05f, 0.5f, 0.05f), new Color(0.3f, 0.3f, 0.3f));
-                Part(root, PrimitiveType.Cube, "Lantern Body", new Vector3(0f, 1.7f, 0f), new Vector3(0.5f, 0.7f, 0.5f), new Color(0.25f, 0.2f, 0.15f));
-                Part(root, PrimitiveType.Sphere, "Flame", new Vector3(0f, 1.7f, 0f), new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.75f, 0.3f));
-            }
+            color = new Color(1f, 0.75f, 0.3f)
         };
     }
 
@@ -134,9 +132,9 @@ public static class PrototypeAbnormalityBuilder
 
         try
         {
-            BoxCollider body = root.AddComponent<BoxCollider>();
-            body.center = new Vector3(0f, 1.5f, 0f);
-            body.size = new Vector3(1.2f, 3f, 1.2f);
+            SphereCollider body = root.AddComponent<SphereCollider>();
+            body.center = new Vector3(0f, SphereHeight, 0f);
+            body.radius = SphereSize * 0.5f;
 
             Abnormality abnormality = root.AddComponent<Abnormality>();
             root.AddComponent<AbnormalityController>();
@@ -150,7 +148,8 @@ public static class PrototypeAbnormalityBuilder
             so.FindProperty("abnormalityData").objectReferenceValue = data;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            d.buildVisual?.Invoke(root);
+            Part(root, PrimitiveType.Sphere, "Body", new Vector3(0f, SphereHeight, 0f), Vector3.one * SphereSize, d.color);
+            AddLabel(root, d.displayName);
 
             SetLayer(root, LayerMask.NameToLayer(AbnormalityLayer));
 
@@ -190,6 +189,33 @@ public static class PrototypeAbnormalityBuilder
         renderer.sharedMaterial = material;
 
         return part;
+    }
+
+
+    // Floating name over the sphere. FloatingLabel turns it to the camera and refreshes the text from the data.
+    private static void AddLabel(GameObject root, string text)
+    {
+        GameObject label = new GameObject("Name Label");
+        label.transform.SetParent(root.transform, false);
+        label.transform.localPosition = new Vector3(0f, SphereHeight + SphereSize * 0.5f + 0.5f, 0f);
+
+        TextMesh mesh = label.AddComponent<TextMesh>();
+        mesh.text = text;
+        mesh.anchor = TextAnchor.MiddleCenter;
+        mesh.alignment = TextAlignment.Center;
+        mesh.fontSize = 64;
+        mesh.characterSize = 0.05f;
+        mesh.color = Color.white;
+
+        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        if (font != null)
+        {
+            mesh.font = font;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        }
+
+        label.AddComponent<FloatingLabel>();
     }
 
 
